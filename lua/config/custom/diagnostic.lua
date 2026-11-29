@@ -20,8 +20,10 @@ vim.diagnostic.config({
       [vim.diagnostic.severity.WARN] = "WarningMsg",
     },
   },
+  -- Muestra el mensaje del error al final de la línea donde está el cursor
+  virtual_text = { current_line = true },
   float = { -- Customize the float appearance
     border = "rounded",
-    source = "always",
+    source = true,
   },
 })
