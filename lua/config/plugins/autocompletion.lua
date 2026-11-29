@@ -34,13 +34,25 @@ return
       nerd_font_variant = 'mono'
     },
 
-    -- (Default) Only show the documentation popup when manually triggered
-    completion = { documentation = { auto_show = false } },
+    -- Muestra la documentación del item seleccionado automáticamente
+    completion = { documentation = { auto_show = true, auto_show_delay_ms = 300 } },
+
+    -- Muestra la firma de la función (parámetros) mientras escribes los argumentos
+    signature = { enabled = true },
 
     -- Default list of enabled providers defined so that you can extend it
     -- elsewhere in your config, without redefining it, due to `opts_extend`
     sources = {
       default = { 'lsp', 'path', 'snippets', 'buffer' },
+      -- En archivos SQL (incluidos los buffers de :DBUI) añade tablas/columnas de la BD
+      per_filetype = {
+        sql = { 'dadbod', 'lsp', 'snippets', 'buffer' },
+        mysql = { 'dadbod', 'snippets', 'buffer' },
+        plsql = { 'dadbod', 'snippets', 'buffer' },
+      },
+      providers = {
+        dadbod = { name = 'Dadbod', module = 'vim_dadbod_completion.blink' },
+      },
     },
 
     -- (Default) Rust fuzzy matcher for typo resistance and significantly better performance

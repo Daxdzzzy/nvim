@@ -4,19 +4,20 @@ return {
   config = function()
     local lualine = require('lualine')
 
-    -- Color table  (Eviline theme)
+    -- Colores tomados de la paleta de catppuccin (mocha) para que combinen con el tema
+    local p = require('catppuccin.palettes').get_palette('mocha')
     local colors = {
-      bg       = '#202328',
-      fg       = '#bbc2cf',
-      yellow   = '#ECBE7B',
-      cyan     = '#008080',
-      darkblue = '#081633',
-      green    = '#98be65',
-      orange   = '#FF8800',
-      violet   = '#a9a1e1',
-      magenta  = '#c678dd',
-      blue     = '#51afef',
-      red      = '#ec5f67',
+      bg       = p.mantle,
+      fg       = p.text,
+      yellow   = p.yellow,
+      cyan     = p.teal,
+      darkblue = p.crust,
+      green    = p.green,
+      orange   = p.peach,
+      violet   = p.lavender,
+      magenta  = p.mauve,
+      blue     = p.blue,
+      red      = p.red,
     }
 
     -- Conditions for showing/hiding components
