@@ -82,24 +82,61 @@ return {
       lw = math.max(lw, dw(labels[i]))
     end
 
-    local inner = lw + 8 + box_extra
-    local title = "─ Menu "
-    local blank = { text = "│" .. string.rep(" ", inner) .. "│" }
-    local box = {
-      { text = "╭" .. title .. string.rep("─", inner - dw(title)) .. "╮" },
-      blank,
+    -- colores del menú sacados de la paleta de catppuccin (mocha)
+    local p = require("catppuccin.palettes").get_palette("mocha")
+    local hls = {
+      AlphaMenuBorder = { fg = p.lavender },
+      AlphaMenuTitle = { fg = p.mauve, bold = true },
+      AlphaMenuLabel = { fg = p.text },
+      AlphaMenuDots = { fg = p.surface1 },
+      AlphaMenuBracket = { fg = p.overlay0 },
+      AlphaMenuKey = { fg = p.peach, bold = true },
+      AlphaMenuFooter = { fg = p.overlay1, italic = true },
     }
+    local icon_colors = { p.blue, p.green, p.yellow, p.teal, p.mauve, p.pink, p.red }
+    for i = 1, #entries do
+      hls["AlphaMenuIcon" .. i] = { fg = icon_colors[(i - 1) % #icon_colors + 1] }
+    end
+    for name, v in pairs(hls) do
+      vim.api.nvim_set_hl(0, name, v)
+    end
+
+    -- cada fila del cuadro es una lista de segmentos { texto, grupo de resaltado }
+    local inner = lw + 8 + box_extra
+    local B = "AlphaMenuBorder"
+    local function edge(l, r, text, hl, left)
+      return { segs = { { l .. string.rep("─", left), B }, { text, hl }, { string.rep("─", inner - left - dw(text)) .. r, B } } }
+    end
+    local title = " ✦  M E N U  ✦ "
+    local v = vim.version()
+    local footer = (" nvim v%d.%d.%d "):format(v.major, v.minor, v.patch)
+    local blank = { segs = { { "│" .. string.rep(" ", inner) .. "│", B } } }
+    local box = { edge("╭", "╮", title, "AlphaMenuTitle", math.floor((inner - dw(title)) / 2)), blank }
     for i, e in ipairs(entries) do
       if i > 1 then
         for _ = 1, spacing do
           box[#box + 1] = blank
         end
       end
-      local head = "│  " .. pad(labels[i], lw + box_extra) .. "   "
-      box[#box + 1] = { text = head .. e.key .. "  │", entry = e, key_from = #head, key_to = #head + #e.key }
+      local label = "  " .. e.label .. " "
+      local dots = inner - 3 - 1 - dw(label) - 3 - dw(e.key) - 3
+      box[#box + 1] = {
+        entry = e,
+        cursor = #"│   ",
+        segs = {
+          { "│   ", B },
+          { vim.fn.nr2char(e.icon), "AlphaMenuIcon" .. i },
+          { label, "AlphaMenuLabel" },
+          { string.rep("·", dots), "AlphaMenuDots" },
+          { " [", "AlphaMenuBracket" },
+          { e.key, "AlphaMenuKey" },
+          { "]", "AlphaMenuBracket" },
+          { "   │", B },
+        },
+      }
     end
     box[#box + 1] = blank
-    box[#box + 1] = { text = "╰" .. string.rep("─", inner) .. "╯" }
+    box[#box + 1] = edge("╰", "╯", footer, "AlphaMenuFooter", inner - dw(footer) - 2)
 
     -- cuadro centrado verticalmente respecto al ASCII
     local box_w = inner + 2
@@ -120,21 +157,22 @@ return {
       else
         local pre = vim.fn.strcharpart(art, 0, box_col)
         local post = vim.fn.strcharpart(art, box_col + box_w)
-        local row = pre .. b.text .. post .. tail
-        local hl = { { "Type", 0, #pre }, { "Type", #pre + #b.text, #row } }
+        local row, hl = pre, { { "Type", 0, #pre } }
+        for _, s in ipairs(b.segs) do
+          hl[#hl + 1] = { s[2], #row, #row + #s[1] }
+          row = row .. s[1]
+        end
+        hl[#hl + 1] = { "Type", #row, #row + #post + #tail }
+        row = row .. post .. tail
         if b.entry then
-          hl[#hl + 1] = { "FloatBorder", #pre, #pre + 3 }
-          hl[#hl + 1] = { "Keyword", #pre + b.key_from, #pre + b.key_to }
-          hl[#hl + 1] = { "FloatBorder", #pre + #b.text - 3, #pre + #b.text }
           local btn = dashboard.button(b.entry.key, row, b.entry.cmd)
           btn.opts = vim.tbl_extend("force", base, {
-            cursor = #pre + 5,
+            cursor = #pre + b.cursor,
             keymap = btn.opts.keymap,
             hl = hl,
           })
           layout[#layout + 1] = btn
         else
-          hl[#hl + 1] = { "FloatBorder", #pre, #pre + #b.text }
           layout[#layout + 1] = { type = "text", val = row, opts = vim.tbl_extend("force", base, { hl = hl }) }
         end
       end
